@@ -23,7 +23,7 @@ S(\mathbf{b})=\sum_{i=1}^{n}\left(y_i-\mathbf{x}_i^\top\mathbf{b}\right)^2=(\mat
 $$
  
 $$
-\hat{\boldsymbol\theta}=\arg\min_{\mathbf{b}}\; S(\mathbf{b}).
+\hat{\boldsymbol\theta}=\arg\min_{\mathbf{b}}\  S(\mathbf{b}).
 $$
  
 Equivalently, $X\boldsymbol\theta=\mathbf{y}$ is an **overdetermined** system ($n\gg p$ equations) that has no exact solution, and OLS finds the "best approximate" one in the Euclidean-norm sense.
@@ -33,21 +33,21 @@ Equivalently, $X\boldsymbol\theta=\mathbf{y}$ is an **overdetermined** system ($
 Expand $S$:
  
 $$
-S(\mathbf{b})=\mathbf{y}^\top\mathbf{y}-2\,\mathbf{b}^\top X^\top\mathbf{y}+\mathbf{b}^\top X^\top X\,\mathbf{b}.
+S(\mathbf{b})=\mathbf{y}^\top\mathbf{y}-2 \mathbf{b}^\top X^\top\mathbf{y}+\mathbf{b}^\top X^\top X \mathbf{b}.
 $$
  
 Use the matrix-calculus rules $\nabla_{\mathbf b}(\mathbf{a}^\top\mathbf{b})=\mathbf{a}$ and $\nabla_{\mathbf b}(\mathbf{b}^\top A\mathbf{b})=2A\mathbf{b}$ for symmetric $A$:
  
 $$
-\nabla S(\mathbf{b})=-2X^\top\mathbf{y}+2X^\top X\,\mathbf{b}.
+\nabla S(\mathbf{b})=-2X^\top\mathbf{y}+2X^\top X \mathbf{b}.
 $$
  
 Setting the gradient to zero gives the **normal equations**:
  
 $$
-\boxed{\,X^\top X\,\hat{\boldsymbol\theta}=X^\top\mathbf{y}\,}
+\boxed{ X^\top X \hat{\boldsymbol\theta}=X^\top\mathbf{y} }
 \qquad\Longrightarrow\qquad
-\boxed{\,\hat{\boldsymbol\theta}=(X^\top X)^{-1}X^\top\mathbf{y}\,}
+\boxed{ \hat{\boldsymbol\theta}=(X^\top X)^{-1}X^\top\mathbf{y} }
 $$
  
 * $N=X^\top X$ ($p\times p$) is the **Gram matrix** (normal matrix).
@@ -117,9 +117,9 @@ The *classical* linear model assumes:
 |---|---|---|
 | **Linearity** | $\mathbf y=X\boldsymbol\theta+\boldsymbol\varepsilon$ is correct (linear in $\boldsymbol\theta$) | unbiasedness |
 | **Exogeneity** | $\mathbb E[\varepsilon_i\mid \mathbf x_i]=0$: regressors are uncorrelated with the errors | unbiasedness, consistency |
-| **Homoscedasticity** | $\operatorname{Var}(\varepsilon_i\mid X)=\sigma^2$ (constant) | efficiency, valid standard errors |
-| **No autocorrelation** | $\operatorname{Cov}(\varepsilon_i,\varepsilon_j)=0$ for $i\ne j$ | efficiency, valid standard errors |
-| **No perfect multicollinearity** | $\operatorname{rank}(X)=p$, so $X^\top X$ is invertible | a unique solution exists |
+| **Homoscedasticity** | $\mathrm{Var}(\varepsilon_i\mid X)=\sigma^2$ (constant) | efficiency, valid standard errors |
+| **No autocorrelation** | $\mathrm{Cov}(\varepsilon_i,\varepsilon_j)=0$ for $i\ne j$ | efficiency, valid standard errors |
+| **No perfect multicollinearity** | $\mathrm{rank}(X)=p$, so $X^\top X$ is invertible | a unique solution exists |
 | *(optional)* **Normal errors** | $\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2 I_n)$ | exact finite-sample tests, MLE equivalence |
  
 **Multicollinearity.** If one feature is an exact linear combination of the others (the same temperature in °C and °F, a duplicated column), $X^\top X$ is singular and the coefficients are not identifiable. Near-collinearity does not break consistency but inflates the standard errors. In this dataset, `total_rooms`, `total_bedrooms`, `population` and `households` are strongly correlated, so individual coefficients should be interpreted with care even when predictions are good.
@@ -137,19 +137,19 @@ $$
 **Covariance.** Under homoscedastic, uncorrelated errors:
  
 $$
-\operatorname{Var}(\hat{\boldsymbol\theta}\mid X)=\sigma^2(X^\top X)^{-1},
+\mathrm{Var}(\hat{\boldsymbol\theta}\mid X)=\sigma^2(X^\top X)^{-1},
 \qquad
-\widehat{\operatorname{se}}(\hat\theta_j)=\sqrt{s^2\,[(X^\top X)^{-1}]_{jj}} .
+\widehat{\mathrm{se}}(\hat\theta_j)=\sqrt{s^2 [(X^\top X)^{-1}]_{jj}} .
 $$
  
-**Gauss–Markov theorem.** Under those assumptions (no normality needed), OLS is the **Best Linear Unbiased Estimator (BLUE)**. For any other linear unbiased estimator $\tilde{\boldsymbol\theta}$, the matrix $\operatorname{Var}(\tilde{\boldsymbol\theta})-\operatorname{Var}(\hat{\boldsymbol\theta})$ is non-negative definite. Note that this optimality holds only inside the class of *linear unbiased* estimators.
+**Gauss–Markov theorem.** Under those assumptions (no normality needed), OLS is the **Best Linear Unbiased Estimator (BLUE)**. For any other linear unbiased estimator $\tilde{\boldsymbol\theta}$, the matrix $\mathrm{Var}(\tilde{\boldsymbol\theta})-\mathrm{Var}(\hat{\boldsymbol\theta})$ is non-negative definite. Note that this optimality holds only inside the class of *linear unbiased* estimators.
  
 **Normal errors.** If $\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2I)$ then
  
 $$
-\hat{\boldsymbol\theta}\sim\mathcal N\!\left(\boldsymbol\theta,\;\sigma^2(X^\top X)^{-1}\right),
+\hat{\boldsymbol\theta}\sim\mathcal N\left(\boldsymbol\theta,\ \sigma^2(X^\top X)^{-1}\right),
 \qquad
-\frac{(n-p)\,s^2}{\sigma^2}\sim\chi^2_{n-p},
+\frac{(n-p) s^2}{\sigma^2}\sim\chi^2_{n-p},
 $$
  
 and $\hat{\boldsymbol\theta}$ is independent of $s^2$ (the fact used to build t- and F-tests). In this case OLS reaches the Cramér–Rao bound, so it is optimal among *all* unbiased estimators, linear or not.
@@ -167,13 +167,13 @@ Maximizing over $\boldsymbol\theta$ is the same as minimizing $\lVert\mathbf y-X
 **Large samples.** Without assuming normality, the central limit theorem gives consistency and asymptotic normality:
  
 $$
-\sqrt n\,(\hat{\boldsymbol\theta}-\boldsymbol\theta)\;\xrightarrow{d}\;\mathcal N\!\left(\mathbf 0,\;\sigma^2\,Q_{xx}^{-1}\right),\qquad Q_{xx}=\operatorname{plim}\tfrac1n X^\top X .
+\sqrt{n} (\hat{\boldsymbol\theta}-\boldsymbol\theta)\ \xrightarrow{d}\ \mathcal N\left(\mathbf 0,\ \sigma^2 Q_{xx}^{-1}\right),\qquad Q_{xx}=\mathrm{plim}\tfrac1n X^\top X .
 $$
  
 An approximate $(1-\alpha)$ confidence interval for coefficient $j$ is
  
 $$
-\hat\theta_j\;\pm\;q_{1-\alpha/2}\;\widehat{\operatorname{se}}(\hat\theta_j),
+\hat\theta_j\ \pm\ q_{1-\alpha/2}\ \widehat{\mathrm{se}}(\hat\theta_j),
 $$
  
 where $q$ is the standard-normal quantile.
@@ -182,14 +182,14 @@ where $q$ is the standard-normal quantile.
  
 * **t-test** for one coefficient, $H_0:\theta_j=0$:
 $$
-t_j=\frac{\hat\theta_j}{\widehat{\operatorname{se}}(\hat\theta_j)}
+t_j=\frac{\hat\theta_j}{\widehat{\mathrm{se}}(\hat\theta_j)}
 $$
  
 It follows a Student-$t$ distribution with $n-p$ degrees of freedom under normal errors, and is asymptotically normal otherwise.
  
 * **F-test** for overall significance, $H_0:\theta_1=\dots=\theta_k=0$ (the model is no better than predicting the mean):
 $$
-F=\frac{(\mathrm{TSS}-\mathrm{RSS})/(p-1)}{\mathrm{RSS}/(n-p)}\;\sim\;F_{p-1,\,n-p}\quad\text{under }H_0\text{ and normality.}
+F=\frac{(\mathrm{TSS}-\mathrm{RSS})/(p-1)}{\mathrm{RSS}/(n-p)}\ \sim\ F_{p-1, n-p}\quad\text{under }H_0\text{ and normality.}
 $$
  
 * The **Chow test** compares residual sums of squares of separate regressions on two subsamples against the pooled regression, to test whether the coefficients are the same in both.
@@ -206,14 +206,14 @@ $$
 Observations with large $h_j$ have a strong pull on the fit. If you drop observation $j$, the coefficients change by
  
 $$
-\hat{\boldsymbol\theta}-\hat{\boldsymbol\theta}_{(j)}=\frac{(X^\top X)^{-1}\mathbf x_j\,\hat\varepsilon_j}{1-h_j},
+\hat{\boldsymbol\theta}-\hat{\boldsymbol\theta}_{(j)}=\frac{(X^\top X)^{-1}\mathbf x_j \hat\varepsilon_j}{1-h_j},
 $$
  
 so high-leverage points deserve inspection since they may be errors or outliers.
  
 ### 3.11 Further results
  
-* **Frisch–Waugh–Lovell theorem.** Split $X=[X_1\;X_2]$. The estimate of $\boldsymbol\theta_2$ (and the residuals) is identical to regressing $M_1\mathbf y$ on $M_1X_2$, where $M_1=I-X_1(X_1^\top X_1)^{-1}X_1^\top$. Example: a regression with an intercept equals the regression on de-meaned variables without the intercept.
+* **Frisch–Waugh–Lovell theorem.** Split $X=[X_1\ X_2]$. The estimate of $\boldsymbol\theta_2$ (and the residuals) is identical to regressing $M_1\mathbf y$ on $M_1X_2$, where $M_1=I-X_1(X_1^\top X_1)^{-1}X_1^\top$. Example: a regression with an intercept equals the regression on de-meaned variables without the intercept.
 * **Constrained least squares.** If the coefficients must satisfy linear restrictions $Q^\top\boldsymbol\theta=\mathbf c$, the constrained estimator has an explicit formula and equals minimizing $S$ subject to those restrictions.
 * **Heteroscedasticity.** If the variance is not constant, OLS stays unbiased but its standard errors are wrong. Fixes: weighted least squares, heteroscedasticity-consistent standard errors, or transforming the target (e.g. $\log y$).
 * **Regularization.** With many or collinear features, ridge ($+\lambda\lVert\boldsymbol\theta\rVert_2^2$) and lasso ($+\lambda\lVert\boldsymbol\theta\rVert_1$) trade a little bias for lower variance.
@@ -243,7 +243,7 @@ Historically it is attributed to Cauchy (1847), with a similar method proposed i
 ### 4.2 The update rule
  
 $$
-\boxed{\;\boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\alpha_t\,\nabla J\!\left(\boldsymbol\theta^{(t)}\right)\;}
+\boxed{\ \boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\alpha_t \nabla J\left(\boldsymbol\theta^{(t)}\right)\ }
 $$
  
 where $\alpha_t>0$ is the **step size** (learning rate). Why it works: by a first-order Taylor expansion,
@@ -259,14 +259,14 @@ so for small enough $\alpha$ we get $J(\boldsymbol\theta^{(t+1)})\le J(\boldsymb
 For a unit direction $\mathbf u$, the instantaneous rate of change of $J$ is the directional derivative $\nabla J\cdot\mathbf u$. By the **Cauchy–Schwarz inequality**,
  
 $$
-|\nabla J\cdot\mathbf u|\le\lVert\nabla J\rVert\,\lVert\mathbf u\rVert ,
+|\nabla J\cdot\mathbf u|\le\lVert\nabla J\rVert \lVert\mathbf u\rVert ,
 $$
  
 with equality exactly when $\mathbf u$ is parallel to $\nabla J$. So the steepest descent direction is $-\nabla J/\lVert\nabla J\rVert$ in **any number of dimensions**, which is why the method works identically for 2 features or 11. The negative gradient is also orthogonal to the contour (level) line through the current point.
  
 ### 4.4 General descent directions
  
-More generally one can use $\boldsymbol\theta\leftarrow\boldsymbol\theta+\alpha\,\mathbf d$ with any direction $\mathbf d$ satisfying $\mathbf d\cdot\nabla J<0$ (the angle between $\mathbf d$ and $-\nabla J$ is below $90^\circ$). Philip Wolfe argued that clever, non-steepest directions can pay off in practice, since a smaller slope sustained over a longer distance can beat a steeper but short one. Good $(\alpha,\mathbf d)$ pairs can be obtained by:
+More generally one can use $\boldsymbol\theta\leftarrow\boldsymbol\theta+\alpha \mathbf d$ with any direction $\mathbf d$ satisfying $\mathbf d\cdot\nabla J<0$ (the angle between $\mathbf d$ and $-\nabla J$ is below $90^\circ$). Philip Wolfe argued that clever, non-steepest directions can pay off in practice, since a smaller slope sustained over a longer distance can beat a steeper but short one. Good $(\alpha,\mathbf d)$ pairs can be obtained by:
  
 * **Line search** along $\mathbf d$, e.g. satisfying the **Wolfe conditions**, or the cheaper **backtracking line search**.
 * Using the **Hessian** (if $J$ is twice differentiable), a **Lipschitz constant** of $\nabla J$, or a custom local model of $J$ to bound the achievable decrease.
@@ -292,7 +292,7 @@ Solving a linear system can be recast as minimizing a quadratic.
 For a quadratic, the **optimal step** along the residual $\mathbf r_t=\mathbf b-A\mathbf x_t$ can be computed analytically (exact line search):
  
 $$
-\alpha_t=\frac{\mathbf r_t^\top\mathbf r_t}{\mathbf r_t^\top A\,\mathbf r_t},\qquad \mathbf x_{t+1}=\mathbf x_t+\alpha_t\mathbf r_t,\qquad \mathbf r_{t+1}=\mathbf r_t-\alpha_tA\mathbf r_t .
+\alpha_t=\frac{\mathbf r_t^\top\mathbf r_t}{\mathbf r_t^\top A \mathbf r_t},\qquad \mathbf x_{t+1}=\mathbf x_t+\alpha_t\mathbf r_t,\qquad \mathbf r_{t+1}=\mathbf r_t-\alpha_tA\mathbf r_t .
 $$
  
 (The last recurrence avoids a second multiplication by $A$ per iteration.)
@@ -340,12 +340,12 @@ $$
 \nabla^2 J=\frac2n X^\top X=:H .
 $$
  
-Component-wise, for parameter $\theta_j$: $\ \dfrac{\partial J}{\partial\theta_j}=\dfrac2n\sum_i(\hat y_i-y_i)\,x_{ij}$, and for the intercept $\dfrac{\partial J}{\partial\theta_0}=\dfrac2n\sum_i(\hat y_i-y_i)$.
+Component-wise, for parameter $\theta_j$: $\ \dfrac{\partial J}{\partial\theta_j}=\dfrac2n\sum_i(\hat y_i-y_i) x_{ij}$, and for the intercept $\dfrac{\partial J}{\partial\theta_0}=\dfrac2n\sum_i(\hat y_i-y_i)$.
  
 The GD update is therefore
  
 $$
-\boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\frac{2\alpha}{n}X^\top\!\left(X\boldsymbol\theta^{(t)}-\mathbf y\right).
+\boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\frac{2\alpha}{n}X^\top\left(X\boldsymbol\theta^{(t)}-\mathbf y\right).
 $$
  
 Setting the gradient to zero reproduces the normal equations $X^\top X\boldsymbol\theta=X^\top\mathbf y$, so **GD converges to the OLS solution**.
@@ -355,12 +355,12 @@ Setting the gradient to zero reproduces the normal equations $X^\top X\boldsymbo
 Let $\hat{\boldsymbol\theta}$ be the OLS solution and $\mathbf e_t=\boldsymbol\theta^{(t)}-\hat{\boldsymbol\theta}$. Since $\nabla J(\boldsymbol\theta)=H(\boldsymbol\theta-\hat{\boldsymbol\theta})$,
  
 $$
-\mathbf e_{t+1}=(I-\alpha H)\,\mathbf e_t\quad\Rightarrow\quad\mathbf e_t=(I-\alpha H)^t\mathbf e_0 .
+\mathbf e_{t+1}=(I-\alpha H) \mathbf e_t\quad\Rightarrow\quad\mathbf e_t=(I-\alpha H)^t\mathbf e_0 .
 $$
  
 Let $\lambda_1,\dots,\lambda_p$ be the eigenvalues of $H$, with $\mu=\lambda_{\min}>0$ and $L=\lambda_{\max}$. In the eigenbasis, each component of the error is multiplied by $(1-\alpha\lambda_i)^t$. Therefore:
  
-* **Convergence condition:** $\;|1-\alpha\lambda_i|<1\ \ \forall i\iff 0<\alpha<\dfrac{2}{L}$.
+* **Convergence condition:** $\ |1-\alpha\lambda_i|<1\ \ \forall i\iff 0<\alpha<\dfrac{2}{L}$.
 * **Best fixed step:** $\alpha^\star=\dfrac{2}{L+\mu}$, giving a contraction factor
 $$
 \rho=\frac{\kappa-1}{\kappa+1},\qquad \kappa=\frac{L}{\mu}.
@@ -445,7 +445,7 @@ $$
 Suppose the model fitted on standardized features is $\hat y=\theta_0+\sum_j\theta_j z_j$. Substituting $z_j$ gives a model in the original units, $\hat y=b+\sum_j w_j x_j$, with
  
 $$
-w_j=\frac{\theta_j}{\sigma_j},\qquad b=\theta_0-\sum_{j}\frac{\theta_j\,\mu_j}{\sigma_j}.
+w_j=\frac{\theta_j}{\sigma_j},\qquad b=\theta_0-\sum_{j}\frac{\theta_j \mu_j}{\sigma_j}.
 $$
  
 Both parametrizations give identical predictions. OLS is **invariant** to such rescaling (the fitted values do not change), whereas gradient descent is not. Its *speed* depends on the scaling (Section 5.4).
