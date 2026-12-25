@@ -1,471 +1,500 @@
-### The model
- 
-$$
+# Linear Regression: Ordinary Least Squares and Gradient Descent
+
+## Contents
+
+1. [The model](#1-the-model)
+2. [Ordinary Least Squares](#2-ordinary-least-squares)
+3. [Gradient descent](#3-gradient-descent)
+4. [Gradient descent applied to least squares](#4-gradient-descent-applied-to-least-squares)
+5. [Automatic differentiation](#5-automatic-differentiation)
+6. [Feature standardization](#6-feature-standardization)
+7. [OLS vs. gradient descent](#7-ols-vs-gradient-descent)
+
+---
+
+## 1. The model
+
+```math
 y_i = \theta_0 + \theta_1 x_{i1} + \dots + \theta_k x_{ik} + \varepsilon_i = \mathbf{x}_i^\top\boldsymbol\theta + \varepsilon_i
 \qquad\Longleftrightarrow\qquad
-\mathbf{y} = X\boldsymbol\theta + \boldsymbol\varepsilon .
-$$
- 
-The first column of $X$ is all ones, so $\theta_0$ is the **intercept**. Without it the fitted hyperplane would be forced through the origin.
- 
-The model must be linear in the **parameters**, not in the raw features. You can add $x^2$, $\log x$ or products of features and it is still a linear model. This is why adding rooms-per-household is legitimate.
- 
+\mathbf{y} = X\boldsymbol\theta + \boldsymbol\varepsilon
+```
+
+| Symbol | Meaning |
+|---|---|
+| $n$ | number of observations |
+| $k$ | number of features |
+| $p=k+1$ | number of parameters |
+| $X$ | $n\times p$ design matrix |
+| $\mathbf y$ | vector of $n$ targets |
+| $\boldsymbol\theta$ | vector of $p$ parameters |
+| $\boldsymbol\varepsilon$ | vector of $n$ errors |
+
+The first column of $X$ is all ones, so $`\theta_0`$ is the **intercept**. Without it the fitted hyperplane would be forced through the origin.
+
+The model must be linear in the **parameters**, not in the raw features. You can add $x^2$, $\log x$, products or ratios (such as rooms per household) and it is still a linear model.
+
 ---
- 
-## 3. Ordinary Least Squares
- 
-### 3.1 Goal
- 
-OLS picks the parameters that make the **sum of squared residuals** as small as possible. For a candidate $\mathbf{b}$, the residual of observation $i$ is $y_i-\mathbf{x}_i^\top\mathbf{b}$, the vertical distance between the point and the fitted hyperplane:
- 
-$$
-S(\mathbf{b})=\sum_{i=1}^{n}\left(y_i-\mathbf{x}_i^\top\mathbf{b}\right)^2=(\mathbf{y}-X\mathbf{b})^\top(\mathbf{y}-X\mathbf{b})=\lVert \mathbf{y}-X\mathbf{b}\rVert_2^2 .
-$$
- 
-$$
-\hat{\boldsymbol\theta}=\arg\min_{\mathbf{b}}\  S(\mathbf{b}).
-$$
- 
-Equivalently, $X\boldsymbol\theta=\mathbf{y}$ is an **overdetermined** system ($n\gg p$ equations) that has no exact solution, and OLS finds the "best approximate" one in the Euclidean-norm sense.
- 
-### 3.2 Derivation of the normal equations
- 
+
+## 2. Ordinary Least Squares
+
+### 2.1 Goal
+
+OLS picks the parameters that minimize the **sum of squared residuals**. For a candidate $\mathbf b$, the residual $`y_i-\mathbf x_i^\top\mathbf b`$ is the vertical distance between a point and the fitted hyperplane:
+
+```math
+S(\mathbf{b})=\sum_{i=1}^{n}\left(y_i-\mathbf{x}_i^\top\mathbf{b}\right)^2=\lVert \mathbf{y}-X\mathbf{b}\rVert_2^2,
+\qquad
+\hat{\boldsymbol\theta}=\arg\min_{\mathbf{b}} S(\mathbf{b}).
+```
+
+The system $X\boldsymbol\theta=\mathbf y$ is **overdetermined** ($n\gg p$) and generally has no exact solution. OLS finds the best approximate one in the Euclidean norm.
+
+### 2.2 The normal equations
+
 Expand $S$:
- 
-$$
+
+```math
 S(\mathbf{b})=\mathbf{y}^\top\mathbf{y}-2 \mathbf{b}^\top X^\top\mathbf{y}+\mathbf{b}^\top X^\top X \mathbf{b}.
-$$
- 
-Use the matrix-calculus rules $\nabla_{\mathbf b}(\mathbf{a}^\top\mathbf{b})=\mathbf{a}$ and $\nabla_{\mathbf b}(\mathbf{b}^\top A\mathbf{b})=2A\mathbf{b}$ for symmetric $A$:
- 
-$$
+```
+
+Using $`\nabla_{\mathbf b}(\mathbf{a}^\top\mathbf{b})=\mathbf{a}`$ and, for symmetric $A$, $`\nabla_{\mathbf b}(\mathbf{b}^\top A\mathbf{b})=2A\mathbf{b}`$:
+
+```math
 \nabla S(\mathbf{b})=-2X^\top\mathbf{y}+2X^\top X \mathbf{b}.
-$$
- 
-Setting the gradient to zero gives the **normal equations**:
- 
-$$
+```
+
+Setting the gradient to zero gives the **normal equations**. If $X^\top X$ is invertible, they have a unique solution:
+
+```math
 \boxed{ X^\top X \hat{\boldsymbol\theta}=X^\top\mathbf{y} }
 \qquad\Longrightarrow\qquad
 \boxed{ \hat{\boldsymbol\theta}=(X^\top X)^{-1}X^\top\mathbf{y} }
-$$
- 
-* $N=X^\top X$ ($p\times p$) is the **Gram matrix** (normal matrix).
-* $X^\top\mathbf{y}$ is the moment matrix of the target with the regressors.
-* $(X^\top X)^{-1}X^\top$ is the **Moore–Penrose pseudoinverse** $X^{+}$ of $X$ when $X$ has full column rank.
-### 3.3 Why this is the global minimum (convexity)
- 
-The Hessian of $S$ is
- 
-$$
-\nabla^2 S(\mathbf b)=2X^\top X .
-$$
- 
-If the columns of $X$ are linearly independent, then for any $\mathbf v\neq 0$, $\mathbf v^\top X^\top X\mathbf v=\lVert X\mathbf v\rVert^2>0$. So the Hessian is **positive definite**, $S$ is strictly convex, and the stationary point found above is the **unique global minimum**. This convexity is also why gradient descent (Section 5) cannot get trapped in a bad local minimum here.
- 
-### 3.4 Geometric interpretation (projection)
- 
+```
+
+* $X^\top X$ is the $p\times p$ **Gram matrix**.
+* $(X^\top X)^{-1}X^\top$ is the **Moore–Penrose pseudoinverse** $X^{+}$ when $X$ has full column rank.
+
+### 2.3 Why this is the global minimum
+
+The Hessian is $\nabla^2 S=2X^\top X$. If the columns of $X$ are linearly independent, then $\mathbf v^\top X^\top X\mathbf v=\lVert X\mathbf v\rVert^2>0$ for every $\mathbf v\neq 0$. The Hessian is **positive definite**, so $S$ is strictly convex and the stationary point is the **unique global minimum**.
+
+### 2.4 Geometric view: a projection
+
 The fitted values are
- 
-$$
-\hat{\mathbf y}=X\hat{\boldsymbol\theta}=X(X^\top X)^{-1}X^\top\mathbf y=P\mathbf y,
+
+```math
+\hat{\mathbf y}=X\hat{\boldsymbol\theta}=P\mathbf y,
 \qquad P=X(X^\top X)^{-1}X^\top .
-$$
- 
-* $P$ is the **projection (hat) matrix**; it "puts a hat on $\mathbf{y}$".
-* $M=I_n-P$ is the **annihilator (residual-maker) matrix**, and the residuals are $\hat{\boldsymbol\varepsilon}=\mathbf y-\hat{\mathbf y}=M\mathbf y$.
-* $P$ and $M$ are symmetric and idempotent ($P^2=P$, $M^2=M$), with $PX=X$ and $MX=0$.
-The normal equations can be rewritten as
- 
-$$
-X^\top(\mathbf y-X\hat{\boldsymbol\theta})=X^\top\hat{\boldsymbol\varepsilon}=\mathbf 0,
-$$
- 
-which says that **the residual vector is orthogonal to every column of $X$**. So $\hat{\mathbf y}$ is the orthogonal projection of $\mathbf y$ onto the column space of $X$, and the residual is the shortest possible vector from $\mathbf y$ to that subspace. As a consequence, because $X$ has a column of ones, the residuals sum to zero.
- 
-### 3.5 Estimating the noise variance
- 
-The unknown error variance $\sigma^2$ is estimated with the degrees-of-freedom correction
- 
-$$
-s^2=\frac{\hat{\boldsymbol\varepsilon}^\top\hat{\boldsymbol\varepsilon}}{n-p}=\frac{S(\hat{\boldsymbol\theta})}{n-p}.
-$$
- 
-The maximum-likelihood estimate divides by $n$ instead. $s^2$ is unbiased, while the MLE is slightly biased but has a smaller mean squared error. $s=\sqrt{s^2}$ is the **standard error of the regression**.
- 
-### 3.6 Goodness of fit
- 
-With the total sum of squares $\mathrm{TSS}=\sum_i(y_i-\bar y)^2$ and the residual sum of squares $\mathrm{RSS}=S(\hat{\boldsymbol\theta})$:
- 
-$$
-R^2=1-\frac{\mathrm{RSS}}{\mathrm{TSS}}=\frac{\text{explained variation}}{\text{total variation}}\in[0,1]
-$$
- 
-This only has its usual meaning when $X$ contains the constant column. $R^2$ never decreases when you add a regressor, even a useless one, so the penalized version is used for comparing models:
- 
-$$
+```
+
+* $P$ is the **hat (projection) matrix**: it "puts a hat on $\mathbf y$".
+* $`M=I_n-P`$ is the **residual-maker matrix**, and the residuals are $\hat{\boldsymbol\varepsilon}=M\mathbf y$.
+* Both are symmetric and idempotent, with $PX=X$ and $MX=0$.
+
+The normal equations can be rewritten as $X^\top\hat{\boldsymbol\varepsilon}=\mathbf 0$: **the residual vector is orthogonal to every column of $X$**. So $\hat{\mathbf y}$ is the orthogonal projection of $\mathbf y$ onto the column space of $X$. Because one column is all ones, the residuals sum to zero.
+
+### 2.5 Estimating the noise variance
+
+The error variance $\sigma^2$ is estimated with a degrees-of-freedom correction:
+
+```math
+s^2=\frac{\hat{\boldsymbol\varepsilon}^\top\hat{\boldsymbol\varepsilon}}{n-p}.
+```
+
+$s^2$ is unbiased. The maximum-likelihood estimate divides by $n$ instead, so it is biased downward. $s=\sqrt{s^2}$ is the **standard error of the regression**.
+
+### 2.6 Goodness of fit
+
+With $`\mathrm{TSS}=\sum_i(y_i-\bar y)^2`$ and $\mathrm{RSS}=S(\hat{\boldsymbol\theta})$:
+
+```math
+R^2=1-\frac{\mathrm{RSS}}{\mathrm{TSS}},
+\qquad
 R^2_{\text{adj}}=1-\left(1-R^2\right)\frac{n-1}{n-p}.
-$$
- 
-The notebook reports MSE $=\frac1n\mathrm{RSS}$ and $R^2$ on both train and test sets.
- 
-### 3.7 Assumptions and what they buy you
- 
-The *classical* linear model assumes:
- 
+```
+
+* On the training data, with an intercept, $R^2$ lies in $[0,1]$ and is the share of variation explained.
+* On test data $R^2$ **can be negative**, meaning the model does worse than predicting the test mean.
+* Training $R^2$ never decreases when you add a feature, even a useless one. Adjusted $R^2$ penalizes this.
+
+The notebook reports $\mathrm{MSE}=\mathrm{RSS}/n$ and $R^2$ on both the train and test sets.
+
+### 2.7 Assumptions and what they buy you
+
 | Assumption | Statement | Needed for |
 |---|---|---|
-| **Linearity** | $\mathbf y=X\boldsymbol\theta+\boldsymbol\varepsilon$ is correct (linear in $\boldsymbol\theta$) | unbiasedness |
-| **Exogeneity** | $\mathbb E[\varepsilon_i\mid \mathbf x_i]=0$: regressors are uncorrelated with the errors | unbiasedness, consistency |
-| **Homoscedasticity** | $\mathrm{Var}(\varepsilon_i\mid X)=\sigma^2$ (constant) | efficiency, valid standard errors |
-| **No autocorrelation** | $\mathrm{Cov}(\varepsilon_i,\varepsilon_j)=0$ for $i\ne j$ | efficiency, valid standard errors |
-| **No perfect multicollinearity** | $\mathrm{rank}(X)=p$, so $X^\top X$ is invertible | a unique solution exists |
-| *(optional)* **Normal errors** | $\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2 I_n)$ | exact finite-sample tests, MLE equivalence |
- 
-**Multicollinearity.** If one feature is an exact linear combination of the others (the same temperature in °C and °F, a duplicated column), $X^\top X$ is singular and the coefficients are not identifiable. Near-collinearity does not break consistency but inflates the standard errors. In this dataset, `total_rooms`, `total_bedrooms`, `population` and `households` are strongly correlated, so individual coefficients should be interpreted with care even when predictions are good.
- 
-### 3.8 Statistical properties
- 
+| **Linearity** | $\mathbf y=X\boldsymbol\theta+\boldsymbol\varepsilon$ is the correct model | unbiasedness |
+| **Exogeneity** | $`\mathbb E[\varepsilon_i\mid X]=0`$ | unbiasedness, consistency |
+| **Homoscedasticity** | $`\mathrm{Var}(\varepsilon_i\mid X)=\sigma^2`$ | efficiency, valid standard errors |
+| **No autocorrelation** | $`\mathrm{Cov}(\varepsilon_i,\varepsilon_j\mid X)=0`$ for $i\ne j$ | efficiency, valid standard errors |
+| **No perfect multicollinearity** | $\mathrm{rank}(X)=p$ | a unique solution |
+| **Normal errors** (optional) | $`\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2 I_n)`$ | exact finite-sample tests, MLE equivalence |
+
+**Multicollinearity.** If one column is an exact linear combination of others (a duplicated column, or the same temperature in °C and °F), $X^\top X$ is singular and the coefficients are not identifiable. Near-collinearity does not break consistency but inflates standard errors. Here `total_rooms`, `total_bedrooms`, `population` and `households` are strongly correlated, so interpret their individual coefficients with care.
+
+### 2.8 Statistical properties
+
 **Unbiasedness.** Substituting $\mathbf y=X\boldsymbol\theta+\boldsymbol\varepsilon$:
- 
-$$
+
+```math
 \hat{\boldsymbol\theta}=\boldsymbol\theta+(X^\top X)^{-1}X^\top\boldsymbol\varepsilon
 \quad\Rightarrow\quad
 \mathbb E[\hat{\boldsymbol\theta}\mid X]=\boldsymbol\theta .
-$$
- 
-**Covariance.** Under homoscedastic, uncorrelated errors:
- 
-$$
+```
+
+**Covariance.** With homoscedastic, uncorrelated errors:
+
+```math
 \mathrm{Var}(\hat{\boldsymbol\theta}\mid X)=\sigma^2(X^\top X)^{-1},
 \qquad
 \widehat{\mathrm{se}}(\hat\theta_j)=\sqrt{s^2 [(X^\top X)^{-1}]_{jj}} .
-$$
- 
-**Gauss–Markov theorem.** Under those assumptions (no normality needed), OLS is the **Best Linear Unbiased Estimator (BLUE)**. For any other linear unbiased estimator $\tilde{\boldsymbol\theta}$, the matrix $\mathrm{Var}(\tilde{\boldsymbol\theta})-\mathrm{Var}(\hat{\boldsymbol\theta})$ is non-negative definite. Note that this optimality holds only inside the class of *linear unbiased* estimators.
- 
-**Normal errors.** If $\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2I)$ then
- 
-$$
+```
+
+**Gauss–Markov theorem.** Under these conditions (normality not needed), OLS is the **Best Linear Unbiased Estimator (BLUE)**: for any other linear unbiased $\tilde{\boldsymbol\theta}$, the matrix $\mathrm{Var}(\tilde{\boldsymbol\theta})-\mathrm{Var}(\hat{\boldsymbol\theta})$ is positive semidefinite.
+
+**Normal errors.** If $\boldsymbol\varepsilon\sim\mathcal N(\mathbf 0,\sigma^2I)$, then, conditional on $X$,
+
+```math
 \hat{\boldsymbol\theta}\sim\mathcal N\left(\boldsymbol\theta,\ \sigma^2(X^\top X)^{-1}\right),
 \qquad
 \frac{(n-p) s^2}{\sigma^2}\sim\chi^2_{n-p},
-$$
- 
-and $\hat{\boldsymbol\theta}$ is independent of $s^2$ (the fact used to build t- and F-tests). In this case OLS reaches the Cramér–Rao bound, so it is optimal among *all* unbiased estimators, linear or not.
- 
+```
+
+and $\hat{\boldsymbol\theta}$ is independent of $s^2$, which underlies the t- and F-tests. OLS then reaches the Cramér–Rao bound, so it is optimal among *all* unbiased estimators.
+
 **Maximum likelihood.** With normal errors the log-likelihood is
- 
-$$
+
+```math
 \ell(\boldsymbol\theta,\sigma^2)=-\frac n2\ln(2\pi\sigma^2)-\frac{1}{2\sigma^2}\lVert\mathbf y-X\boldsymbol\theta\rVert^2 .
-$$
- 
-Maximizing over $\boldsymbol\theta$ is the same as minimizing $\lVert\mathbf y-X\boldsymbol\theta\rVert^2$, so **the MLE equals the OLS estimator**.
- 
-**Method-of-moments view.** OLS also solves the sample version of the moment conditions $\mathbb E[\mathbf x_i(y_i-\mathbf x_i^\top\boldsymbol\theta)]=\mathbf 0$ ("regressors are uncorrelated with the error"). There are exactly $p$ conditions for $p$ parameters.
- 
-**Large samples.** Without assuming normality, the central limit theorem gives consistency and asymptotic normality:
- 
-$$
+```
+
+Maximizing over $\boldsymbol\theta$ means minimizing $\lVert\mathbf y-X\boldsymbol\theta\rVert^2$, so **the MLE of $\boldsymbol\theta$ equals the OLS estimator**.
+
+**Method of moments.** OLS also solves the sample version of $`\mathbb E[\mathbf x_i(y_i-\mathbf x_i^\top\boldsymbol\theta)]=\mathbf 0`$: $p$ conditions for $p$ parameters.
+
+**Large samples.** For i.i.d. data with finite moments, OLS is consistent and asymptotically normal without normal errors. In the homoscedastic case:
+
+```math
 \sqrt{n} (\hat{\boldsymbol\theta}-\boldsymbol\theta)\ \xrightarrow{d}\ \mathcal N\left(\mathbf 0,\ \sigma^2 Q_{xx}^{-1}\right),\qquad Q_{xx}=\mathrm{plim}\tfrac1n X^\top X .
-$$
- 
-An approximate $(1-\alpha)$ confidence interval for coefficient $j$ is
- 
-$$
-\hat\theta_j\ \pm\ q_{1-\alpha/2}\ \widehat{\mathrm{se}}(\hat\theta_j),
-$$
- 
-where $q$ is the standard-normal quantile.
- 
-### 3.9 Hypothesis tests
- 
-* **t-test** for one coefficient, $H_0:\theta_j=0$:
-$$
+```
+
+An approximate $(1-\alpha)$ confidence interval is $`\hat\theta_j\pm q_{1-\alpha/2}\widehat{\mathrm{se}}(\hat\theta_j)`$, where $q$ is a standard normal quantile.
+
+### 2.9 Hypothesis tests
+
+**t-test** for one coefficient, $`H_0:\theta_j=0`$:
+
+```math
 t_j=\frac{\hat\theta_j}{\widehat{\mathrm{se}}(\hat\theta_j)}
-$$
- 
-It follows a Student-$t$ distribution with $n-p$ degrees of freedom under normal errors, and is asymptotically normal otherwise.
- 
-* **F-test** for overall significance, $H_0:\theta_1=\dots=\theta_k=0$ (the model is no better than predicting the mean):
-$$
-F=\frac{(\mathrm{TSS}-\mathrm{RSS})/(p-1)}{\mathrm{RSS}/(n-p)}\ \sim\ F_{p-1, n-p}\quad\text{under }H_0\text{ and normality.}
-$$
- 
-* The **Chow test** compares residual sums of squares of separate regressions on two subsamples against the pooled regression, to test whether the coefficients are the same in both.
-* Model-selection criteria such as **AIC** and **BIC** (Schwarz) can compare alternative models; smaller is better.
- 
-### 3.10 Influence and leverage
- 
-The diagonal entries $h_j=\mathbf x_j^\top(X^\top X)^{-1}\mathbf x_j$ of the hat matrix $P$ are the **leverages**:
- 
-$$
-0\le h_j\le 1,\qquad \sum_j h_j=p,\qquad\text{so on average } h_j\approx p/n .
-$$
- 
-Observations with large $h_j$ have a strong pull on the fit. If you drop observation $j$, the coefficients change by
- 
-$$
-\hat{\boldsymbol\theta}-\hat{\boldsymbol\theta}_{(j)}=\frac{(X^\top X)^{-1}\mathbf x_j \hat\varepsilon_j}{1-h_j},
-$$
- 
-so high-leverage points deserve inspection since they may be errors or outliers.
- 
-### 3.11 Further results
- 
-* **Frisch–Waugh–Lovell theorem.** Split $X=[X_1\ X_2]$. The estimate of $\boldsymbol\theta_2$ (and the residuals) is identical to regressing $M_1\mathbf y$ on $M_1X_2$, where $M_1=I-X_1(X_1^\top X_1)^{-1}X_1^\top$. Example: a regression with an intercept equals the regression on de-meaned variables without the intercept.
-* **Constrained least squares.** If the coefficients must satisfy linear restrictions $Q^\top\boldsymbol\theta=\mathbf c$, the constrained estimator has an explicit formula and equals minimizing $S$ subject to those restrictions.
-* **Heteroscedasticity.** If the variance is not constant, OLS stays unbiased but its standard errors are wrong. Fixes: weighted least squares, heteroscedasticity-consistent standard errors, or transforming the target (e.g. $\log y$).
-* **Regularization.** With many or collinear features, ridge ($+\lambda\lVert\boldsymbol\theta\rVert_2^2$) and lasso ($+\lambda\lVert\boldsymbol\theta\rVert_1$) trade a little bias for lower variance.
-### 3.12 Numerical note
- 
-The notebook solves $(X^\top X)\boldsymbol\theta=X^\top\mathbf y$ with `np.linalg.solve` rather than forming $(X^\top X)^{-1}$ explicitly, which is faster and more stable. Forming $X^\top X$ squares the condition number of the problem, so for very ill-conditioned data QR or SVD (as in `np.linalg.lstsq`) is preferred. The notebook cross-checks against `lstsq`. The cost is $O(np^2+p^3)$.
- 
-### 3.13 Diagnostics worth plotting
- 
-* Residuals vs. fitted values: a "fan" shape means heteroscedasticity; curvature means non-linearity.
-* Residuals vs. each feature, and vs. features *not* in the model (a pattern suggests adding them).
-* Residuals vs. the previous residual (serial correlation, mainly for time series).
-> **Caveat for this dataset:** `median_house_value` is **capped at 500,001**, which violates the assumption that the error is independent of the regressors at the top of the range and limits how well any linear model fits expensive blocks.
- 
+```
+
+Under normal errors it follows a Student-$t$ distribution with $n-p$ degrees of freedom; otherwise it is asymptotically normal.
+
+**F-test** for overall significance, $`H_0:\theta_1=\dots=\theta_k=0`$:
+
+```math
+F=\frac{(\mathrm{TSS}-\mathrm{RSS})/(p-1)}{\mathrm{RSS}/(n-p)}\ \sim\ F_{p-1,\ n-p}\quad\text{under }H_0\text{ and normality}
+```
+
+Other tools:
+
+* The **Chow test** checks whether two subsamples share the same coefficients.
+* **AIC** and **BIC** compare alternative models; smaller is better.
+
+### 2.10 Leverage and influence
+
+The diagonal entries of $P$, $`h_i=\mathbf x_i^\top(X^\top X)^{-1}\mathbf x_i`$, are the **leverages**:
+
+```math
+0\le h_i\le 1,\qquad \sum_i h_i=p,
+```
+
+so their average is $p/n$. Dropping observation $i$ changes the coefficients by
+
+```math
+\hat{\boldsymbol\theta}-\hat{\boldsymbol\theta}_{(i)}=\frac{(X^\top X)^{-1}\mathbf x_i \hat\varepsilon_i}{1-h_i}\qquad(h_i<1).
+```
+
+Points with both high leverage and a large residual have a strong pull on the fit and deserve inspection.
+
+### 2.11 Further results
+
+**Frisch–Waugh–Lovell theorem.** Split $`X=[X_1\ X_2]`$ and let $`M_1=I-X_1(X_1^\top X_1)^{-1}X_1^\top`$. Regressing $`M_1\mathbf y`$ on $`M_1X_2`$ gives the same estimate of $`\boldsymbol\theta_2`$, and the same residuals, as the full regression. For example, a regression with an intercept matches a regression on de-meaned variables without one.
+
+**Constrained least squares.** Under the linear restrictions $Q^\top\boldsymbol\theta=\mathbf c$ (with $Q$ of full column rank), the minimizer is
+
+```math
+\hat{\boldsymbol\theta}_R=\hat{\boldsymbol\theta}-(X^\top X)^{-1}Q\left[Q^\top(X^\top X)^{-1}Q\right]^{-1}\left(Q^\top\hat{\boldsymbol\theta}-\mathbf c\right).
+```
+
+**Heteroscedasticity.** OLS stays unbiased, but the usual standard errors are wrong. Remedies include weighted least squares, heteroscedasticity-consistent standard errors and transforming the target (e.g. $\log y$).
+
+**Regularization.** With many or collinear features, ridge (penalty $`\lambda\lVert\boldsymbol\theta\rVert_2^2`$) and lasso (penalty $`\lambda\lVert\boldsymbol\theta\rVert_1`$) trade a little bias for lower variance. The intercept is usually not penalized.
+
+### 2.12 Numerical note
+
+The notebook solves $X^\top X\boldsymbol\theta=X^\top\mathbf y$ with `np.linalg.solve` instead of inverting $X^\top X$, which is faster and more stable. Forming $X^\top X$ still squares the condition number, so for ill-conditioned data prefer QR or SVD (as in `np.linalg.lstsq`). The notebook cross-checks against `lstsq`. The cost is $O(np^2+p^3)$.
+
+### 2.13 Diagnostics worth plotting
+
+* **Residuals vs. fitted values.** A fan shape suggests heteroscedasticity and curvature suggests non-linearity.
+* **Residuals vs. features**, including ones *not* in the model. A pattern suggests adding a term.
+* **Residuals vs. previous residual.** This reveals serial correlation, mainly in time series.
+
+> **Caveat for this dataset:** `median_house_value` is **capped at $500,001**. This censoring biases a linear fit and limits how well it predicts expensive blocks.
+
 ---
- 
-## 4. Gradient Descent
- 
-### 4.1 Idea
- 
-Gradient descent is a **first-order iterative** method for minimizing a differentiable multivariable function $J:\mathbb R^p\to\mathbb R$. At each step it moves **against the gradient**, because the negative gradient is the direction of steepest local decrease. (Moving *with* the gradient is gradient *ascent*, used to maximize.)
- 
-Mountain analogy: you are in thick fog and cannot see the valley. At each point you measure the local slope (differentiation is the "instrument"), walk downhill for a while (the step size), then measure again. You may end in a hollow (a local minimum or a saddle point) instead of the true bottom, but if the function is convex there is only one bottom.
- 
-Historically it is attributed to Cauchy (1847), with a similar method proposed independently by Hadamard (1907), and its convergence for non-linear problems studied by Haskell Curry (1944). Its stochastic variant (SGD) is the basic algorithm for training most deep neural networks.
- 
-### 4.2 The update rule
- 
-$$
+
+## 3. Gradient descent
+
+### 3.1 Idea
+
+Gradient descent is a **first-order iterative** method for minimizing a differentiable function $J:\mathbb R^p\to\mathbb R$. At each step it moves **against the gradient**, the direction of steepest local decrease.
+
+Picture walking down a mountain in thick fog. You cannot see the valley, so you measure the local slope, walk downhill a little and measure again. You may stop in a hollow or on a flat saddle, but if the function is convex, any minimum you reach is the true bottom.
+
+The method is attributed to Cauchy (1847). Its stochastic variant (SGD) is the basis for training deep neural networks.
+
+### 3.2 The update rule
+
+```math
 \boxed{\ \boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\alpha_t \nabla J\left(\boldsymbol\theta^{(t)}\right)\ }
-$$
- 
-where $\alpha_t>0$ is the **step size** (learning rate). Why it works: by a first-order Taylor expansion,
- 
-$$
+```
+
+Here $`\alpha_t>0`$ is the **step size** (learning rate). By a first-order Taylor expansion,
+
+```math
 J(\boldsymbol\theta-\alpha\nabla J)\approx J(\boldsymbol\theta)-\alpha\lVert\nabla J(\boldsymbol\theta)\rVert^2 ,
-$$
- 
-so for small enough $\alpha$ we get $J(\boldsymbol\theta^{(t+1)})\le J(\boldsymbol\theta^{(t)})$. The sequence of function values is monotonically non-increasing, and under suitable assumptions it converges to a minimum. The step size may change at each iteration.
- 
-### 4.3 Why the negative gradient? (dimension-independent argument)
- 
-For a unit direction $\mathbf u$, the instantaneous rate of change of $J$ is the directional derivative $\nabla J\cdot\mathbf u$. By the **Cauchy–Schwarz inequality**,
- 
-$$
-|\nabla J\cdot\mathbf u|\le\lVert\nabla J\rVert \lVert\mathbf u\rVert ,
-$$
- 
-with equality exactly when $\mathbf u$ is parallel to $\nabla J$. So the steepest descent direction is $-\nabla J/\lVert\nabla J\rVert$ in **any number of dimensions**, which is why the method works identically for 2 features or 11. The negative gradient is also orthogonal to the contour (level) line through the current point.
- 
-### 4.4 General descent directions
- 
-More generally one can use $\boldsymbol\theta\leftarrow\boldsymbol\theta+\alpha \mathbf d$ with any direction $\mathbf d$ satisfying $\mathbf d\cdot\nabla J<0$ (the angle between $\mathbf d$ and $-\nabla J$ is below $90^\circ$). Philip Wolfe argued that clever, non-steepest directions can pay off in practice, since a smaller slope sustained over a longer distance can beat a steeper but short one. Good $(\alpha,\mathbf d)$ pairs can be obtained by:
- 
-* **Line search** along $\mathbf d$, e.g. satisfying the **Wolfe conditions**, or the cheaper **backtracking line search**.
-* Using the **Hessian** (if $J$ is twice differentiable), a **Lipschitz constant** of $\nabla J$, or a custom local model of $J$ to bound the achievable decrease.
-* The **Barzilai–Borwein** step size, which uses the last two iterates:
-$$
-\alpha_t=\frac{\left|(\boldsymbol\theta^{(t)}-\boldsymbol\theta^{(t-1)})^\top\big(\nabla J(\boldsymbol\theta^{(t)})-\nabla J(\boldsymbol\theta^{(t-1)})\big)\right|}{\big\lVert\nabla J(\boldsymbol\theta^{(t)})-\nabla J(\boldsymbol\theta^{(t-1)})\big\rVert^2}
-$$
- 
-**Choosing $\alpha$ is a real practical problem.** Too small and convergence is slow; too large and the iterates overshoot and diverge.
- 
-### 4.5 Convergence
- 
-* If $J$ is **convex**, every local minimum is global, so GD can reach the global solution.
-* If additionally $\nabla J$ is **$L$-Lipschitz** (the function is "$L$-smooth") and $\alpha\le 1/L$, the error in the objective decreases as $J(\boldsymbol\theta^{(t)})-J^\star=O(1/t)$.
-* If $J$ is also **$\mu$-strongly convex**, GD with a fixed step converges **linearly** (geometrically): the error shrinks by a constant factor each iteration.
-* **Nesterov acceleration** improves the convex, smooth rate from $O(1/t)$ to $O(1/t^2)$, which is optimal for first-order methods.
-### 4.6 Gradient descent for linear systems
- 
+```
+
+so a small enough step does not increase $J$. A step that is too small makes convergence slow; one that is too large overshoots and can diverge.
+
+### 3.3 Why the negative gradient?
+
+The rate of change of $J$ along a unit direction $\mathbf u$ is $\nabla J\cdot\mathbf u$. By the **Cauchy–Schwarz inequality**,
+
+```math
+|\nabla J\cdot\mathbf u|\le\lVert\nabla J\rVert ,
+```
+
+with equality exactly when $\mathbf u$ is parallel to $\nabla J$. So the steepest descent direction is $-\nabla J/\lVert\nabla J\rVert$ in **any number of dimensions**. It is also orthogonal to the contour line through the current point.
+
+### 3.4 Other descent directions and step sizes
+
+Any direction $\mathbf d$ with $\mathbf d\cdot\nabla J<0$ is a descent direction. Step sizes can be chosen in several ways:
+
+* A **line search** along $\mathbf d$, for example one satisfying the **Wolfe conditions**, or the cheaper **backtracking** search.
+* Curvature information, such as the **Hessian** or a **Lipschitz constant** of $\nabla J$.
+* The **Barzilai–Borwein** step, built from the last two iterates.
+
+With $\Delta\boldsymbol\theta=\boldsymbol\theta^{(t)}-\boldsymbol\theta^{(t-1)}$ and $\Delta\mathbf g=\nabla J(\boldsymbol\theta^{(t)})-\nabla J(\boldsymbol\theta^{(t-1)})$, the Barzilai–Borwein step is
+
+```math
+\alpha_t=\frac{|\Delta\boldsymbol\theta^\top\Delta\mathbf g|}{\lVert\Delta\mathbf g\rVert^2}.
+```
+
+### 3.5 Convergence
+
+Assume a minimum value $J^\star$ is attained.
+
+* If $J$ is **convex**, every local minimum is global.
+* If $J$ is also **$L$-smooth** ($\nabla J$ is $L$-Lipschitz) and $\alpha\le 1/L$, then $J(\boldsymbol\theta^{(t)})-J^\star=O(1/t)$.
+* If $J$ is also **$\mu$-strongly convex**, convergence is **linear** (geometric): the error shrinks by a constant factor each iteration.
+* **Nesterov acceleration** improves the convex smooth rate to $O(1/t^2)$, which is optimal for first-order methods.
+
+### 3.6 Gradient descent for linear systems
+
 Solving a linear system can be recast as minimizing a quadratic.
- 
-* For a symmetric positive-definite $A$ and $A\mathbf x=\mathbf b$, minimize $F(\mathbf x)=\tfrac12\mathbf x^\top A\mathbf x-\mathbf b^\top\mathbf x$; then $\nabla F=A\mathbf x-\mathbf b$ is the negative residual.
-* For a general matrix, **linear least squares** minimizes $F(\mathbf x)=\lVert A\mathbf x-\mathbf b\rVert^2$, with $\nabla F=2A^\top(A\mathbf x-\mathbf b)$. This is exactly our regression problem.
-For a quadratic, the **optimal step** along the residual $\mathbf r_t=\mathbf b-A\mathbf x_t$ can be computed analytically (exact line search):
- 
-$$
+
+* For symmetric positive definite $A$, solving $A\mathbf x=\mathbf b$ is the same as minimizing $F(\mathbf x)=\tfrac12\mathbf x^\top A\mathbf x-\mathbf b^\top\mathbf x$. Here $\nabla F=A\mathbf x-\mathbf b$ is the negative residual.
+* For a general matrix, **linear least squares** minimizes $F(\mathbf x)=\lVert A\mathbf x-\mathbf b\rVert^2$, with $\nabla F=2A^\top(A\mathbf x-\mathbf b)$. This is the regression problem.
+
+In the positive definite case, the **optimal step** along the residual $`\mathbf r_t=\mathbf b-A\mathbf x_t`$ has a closed form:
+
+```math
 \alpha_t=\frac{\mathbf r_t^\top\mathbf r_t}{\mathbf r_t^\top A \mathbf r_t},\qquad \mathbf x_{t+1}=\mathbf x_t+\alpha_t\mathbf r_t,\qquad \mathbf r_{t+1}=\mathbf r_t-\alpha_tA\mathbf r_t .
-$$
- 
-(The last recurrence avoids a second multiplication by $A$ per iteration.)
- 
-Two key facts:
- 
-* The number of iterations grows with the **condition number** $\kappa=\lambda_{\max}/\lambda_{\min}$ of $A$, while conjugate gradient depends roughly on $\sqrt\kappa$, which is why CG is usually preferred for linear systems.
-* With exact line search, successive residuals are **orthogonal**: $\mathbf r_{t+1}^\top\mathbf r_t=0$. In an elongated valley this makes the path **zig-zag**, since each step must undo the overshoot of the previous one. Poor conditioning is the root cause of slow convergence.
-### 4.7 Remedies and relatives
- 
+```
+
+The last recurrence avoids a second multiplication by $A$.
+
+* The number of iterations grows with the **condition number** $`\kappa=\lambda_{\max}/\lambda_{\min}`$. Conjugate gradient depends roughly on $\sqrt\kappa$, so it is usually preferred for linear systems.
+* With exact line search, successive residuals are **orthogonal**. In an elongated valley the path therefore **zig-zags**.
+
+### 3.7 Remedies and relatives
+
 | Technique | Idea |
 |---|---|
-| **Preconditioning / feature scaling** | Reshape the geometry so level sets look like concentric circles ($\kappa\to1$) |
-| **Momentum (heavy ball)** | Add a fraction of the previous update to break the zig-zag; for quadratics its rate matches conjugate gradient asymptotically |
-| **Nesterov acceleration** | A look-ahead momentum variant with the optimal $O(1/t^2)$ rate for convex smooth problems |
-| **Adaptive methods** (Adam, etc.) | Per-parameter step sizes using moving averages of gradients |
-| **Newton / quasi-Newton (BFGS, L-BFGS)** | Use curvature information; fewer iterations but costlier ones |
-| **Stochastic / mini-batch GD** | Use a random subset of the data per step; scales to huge datasets |
-| **Projected GD** | Project back onto a constraint set after each step |
-| **Mirror descent** | Generalization; GD is the special case using squared Euclidean distance as the Bregman divergence |
- 
-Gradient descent can also be viewed as **Euler's method** applied to the gradient-flow ODE $\dot{\boldsymbol\theta}=-\nabla J(\boldsymbol\theta)$.
- 
+| **Feature scaling / preconditioning** | Make level sets rounder ($\kappa$ closer to 1) |
+| **Momentum (heavy ball)** | Add a fraction of the previous update to damp zig-zags |
+| **Nesterov acceleration** | Momentum with a look-ahead step |
+| **Adaptive methods** (Adam, etc.) | Per-parameter step sizes from moving averages of gradients |
+| **Newton / quasi-Newton** (BFGS, L-BFGS) | Use curvature: fewer but costlier iterations |
+| **Stochastic / mini-batch GD** | Use a random subset of the data at each step |
+| **Projected GD** | Project back onto the constraint set after each step |
+| **Mirror descent** | Generalizes GD to other Bregman divergences |
+
+Gradient descent can also be viewed as **Euler's method** applied to the gradient flow $\dot{\boldsymbol\theta}=-\nabla J(\boldsymbol\theta)$.
+
 ---
- 
-## 5. Gradient descent applied to least squares
- 
-This section connects the two halves of the README.
- 
-### 5.1 The loss used in the notebook
- 
-The notebook minimizes the **mean** squared error (the sum divided by $n$, which keeps gradients at a scale independent of dataset size):
- 
-$$
-J(\boldsymbol\theta)=\frac1n\lVert X\boldsymbol\theta-\mathbf y\rVert^2=\frac1n\sum_{i=1}^n\left(\mathbf x_i^\top\boldsymbol\theta-y_i\right)^2 .
-$$
- 
-Dividing by $n$ does not change the minimizer. It is the same as OLS.
- 
-### 5.2 Gradient and Hessian
- 
-$$
+
+## 4. Gradient descent applied to least squares
+
+### 4.1 The loss
+
+The notebook minimizes the **mean** squared error, which keeps the gradient's scale independent of the dataset size:
+
+```math
+J(\boldsymbol\theta)=\frac1n\lVert X\boldsymbol\theta-\mathbf y\rVert^2 .
+```
+
+Dividing by $n$ does not change the minimizer, so it is the same as OLS.
+
+### 4.2 Gradient and Hessian
+
+```math
 \nabla J(\boldsymbol\theta)=\frac2n X^\top(X\boldsymbol\theta-\mathbf y),
 \qquad
-\nabla^2 J=\frac2n X^\top X=:H .
-$$
- 
-Component-wise, for parameter $\theta_j$: $\ \dfrac{\partial J}{\partial\theta_j}=\dfrac2n\sum_i(\hat y_i-y_i) x_{ij}$, and for the intercept $\dfrac{\partial J}{\partial\theta_0}=\dfrac2n\sum_i(\hat y_i-y_i)$.
- 
-The GD update is therefore
- 
-$$
+H=\nabla^2 J=\frac2n X^\top X .
+```
+
+The update is therefore
+
+```math
 \boldsymbol\theta^{(t+1)}=\boldsymbol\theta^{(t)}-\frac{2\alpha}{n}X^\top\left(X\boldsymbol\theta^{(t)}-\mathbf y\right).
-$$
- 
-Setting the gradient to zero reproduces the normal equations $X^\top X\boldsymbol\theta=X^\top\mathbf y$, so **GD converges to the OLS solution**.
- 
-### 5.3 Exact convergence analysis (quadratic case)
- 
-Let $\hat{\boldsymbol\theta}$ be the OLS solution and $\mathbf e_t=\boldsymbol\theta^{(t)}-\hat{\boldsymbol\theta}$. Since $\nabla J(\boldsymbol\theta)=H(\boldsymbol\theta-\hat{\boldsymbol\theta})$,
- 
-$$
+```
+
+Setting the gradient to zero reproduces the normal equations, so when GD converges, it reaches an **OLS solution**.
+
+### 4.3 Exact convergence analysis
+
+Let $`\mathbf e_t=\boldsymbol\theta^{(t)}-\hat{\boldsymbol\theta}`$. Since $\nabla J(\boldsymbol\theta)=H(\boldsymbol\theta-\hat{\boldsymbol\theta})$,
+
+```math
 \mathbf e_{t+1}=(I-\alpha H) \mathbf e_t\quad\Rightarrow\quad\mathbf e_t=(I-\alpha H)^t\mathbf e_0 .
-$$
- 
-Let $\lambda_1,\dots,\lambda_p$ be the eigenvalues of $H$, with $\mu=\lambda_{\min}>0$ and $L=\lambda_{\max}$. In the eigenbasis, each component of the error is multiplied by $(1-\alpha\lambda_i)^t$. Therefore:
- 
-* **Convergence condition:** $\ |1-\alpha\lambda_i|<1\ \ \forall i\iff 0<\alpha<\dfrac{2}{L}$.
-* **Best fixed step:** $\alpha^\star=\dfrac{2}{L+\mu}$, giving a contraction factor
-$$
-\rho=\frac{\kappa-1}{\kappa+1},\qquad \kappa=\frac{L}{\mu}.
-$$
-* **Iterations needed** to shrink the error by a factor $\epsilon$ grow roughly like $\kappa\ln(1/\epsilon)$.
-So convergence speed is governed by the **condition number of $X^\top X$**. Large $\kappa$ (features on very different scales or highly correlated) means a long, narrow valley and slow zig-zagging.
- 
-### 5.4 Why the notebook standardizes the features
- 
-With raw features such as `total_rooms` (thousands) next to `median_income` (units), the eigenvalues of $H$ differ by many orders of magnitude, so $\kappa$ is enormous and a single learning rate cannot work well for all directions. After standardizing each feature to zero mean and unit variance,
- 
-$$
+```
+
+Let $\mu>0$ and $L$ be the smallest and largest eigenvalues of $H$. Along each eigenvector with eigenvalue $`\lambda_i`$, the error is multiplied by $`(1-\alpha\lambda_i)^t`$. Therefore:
+
+* GD converges from every start **if and only if** $0<\alpha<2/L$.
+* The best fixed step is $\alpha^\star=2/(L+\mu)$, with contraction factor $\rho$ given below.
+* The iterations needed to shrink the error to a fraction $\epsilon$ grow roughly like $\kappa\ln(1/\epsilon)$.
+
+```math
+\rho=\frac{\kappa-1}{\kappa+1},\qquad \kappa=\frac{L}{\mu}
+```
+
+So speed is governed by the **condition number of $X^\top X$**. A large $\kappa$, from very different feature scales or strong correlation, means a long narrow valley and slow progress.
+
+### 4.4 Why the features are standardized
+
+With raw features such as `total_rooms` (thousands) next to `median_income` (units), $\kappa$ is enormous and no single learning rate works well in every direction. After standardizing each feature,
+
+```math
 \frac1n X^\top X=\begin{pmatrix}1&\mathbf 0^\top\\\mathbf 0&R\end{pmatrix},
-$$
- 
-where $R$ is the **correlation matrix** of the features. The intercept direction decouples (the columns are centered) and all features have the same scale. Then $H=2\begin{pmatrix}1&\mathbf 0\\\mathbf 0&R\end{pmatrix}$, and the learning rate $\alpha=0.1$ used in the notebook is stable as long as $2\alpha\lambda_{\max}(R)<2$, i.e. $\lambda_{\max}(R)<10$. You can verify the numbers yourself:
- 
+\qquad
+H=2\begin{pmatrix}1&\mathbf 0^\top\\\mathbf 0&R\end{pmatrix},
+```
+
+where $R$ is the **correlation matrix** of the features. The intercept decouples and all features share the same scale. The notebook's learning rate $\alpha=0.1$ is stable as long as $`\lambda_{\max}(R)<10`$. You can check this:
+
 ```python
-H = 2 / len(ytr) * (np.asarray(Xtr_f).T @ np.asarray(Xtr_f))      # features only
+H = 2 / len(ytr) * (np.asarray(Xtr_f).T @ np.asarray(Xtr_f))   # standardized features only
 eig = np.linalg.eigvalsh(H)
 print("L =", eig.max(), " mu =", eig.min(), " kappa =", eig.max() / eig.min())
 print("Stable if alpha < 2/L =", 2 / eig.max())
 ```
- 
-Remaining slowness comes from correlated features (e.g. rooms, bedrooms, households), which make $\lambda_{\min}(R)$ small.
- 
-### 5.5 Algorithm (what the notebook does)
- 
+
+The remaining slowness comes from correlated features (rooms, bedrooms, households), which make $`\lambda_{\min}(R)`$ small.
+
+### 4.5 The training loop
+
+The code splits $\boldsymbol\theta$ into an intercept $b$ and feature weights $\mathbf w$:
+
 ```
 initialize w = 0, b = 0
 repeat for T iterations:
-    loss, (grad_w, grad_b) = value_and_grad(J)(w, b)     # automatic differentiation
-    w ← w − α · grad_w
-    b ← b − α · grad_b
+    loss, grads = loss_and_grad({w, b}, X, y)    # automatic differentiation
+    w ← w − α · grads.w
+    b ← b − α · grads.b
 ```
- 
+
 ---
- 
-## 6. Automatic differentiation
- 
-Writing gradients by hand is error-prone for complicated models. **Automatic differentiation (AD)** computes exact derivatives of a program by applying the chain rule to the elementary operations it executes. It is neither symbolic differentiation (no giant expressions) nor numerical finite differences (no truncation or round-off error from a step size $h$).
- 
-For a composition $J=f_m\circ\dots\circ f_1$:
- 
-$$
-\frac{\partial J}{\partial\boldsymbol\theta}=\frac{\partial f_m}{\partial f_{m-1}}\cdots\frac{\partial f_2}{\partial f_1}\frac{\partial f_1}{\partial\boldsymbol\theta}.
-$$
- 
-* **Forward mode** multiplies these Jacobians from the input side. It is cheap when there are few inputs and many outputs.
-* **Reverse mode** (backpropagation) multiplies from the output side. It is cheap when there are **many inputs and one scalar output**, which is exactly a loss function with $p$ parameters. One forward pass plus one backward pass gives the **whole gradient** at a cost of a small constant times evaluating $J$.
-`jax.grad` / `jax.value_and_grad` use reverse mode. In the notebook:
- 
+
+## 5. Automatic differentiation
+
+Writing gradients by hand is error-prone for complicated models. **Automatic differentiation (AD)** applies the chain rule to the elementary operations a program executes. It gives derivatives that are exact up to floating-point rounding, without building large symbolic expressions and without the truncation error of finite differences.
+
+For a composition $`J=f_m\circ\dots\circ f_1`$, the derivative is a product of Jacobians:
+
+```math
+J'=f_m'\cdot f_{m-1}'\cdots f_1'
+```
+
+(each evaluated at the appropriate intermediate value).
+
+* **Forward mode** multiplies from the input side. It is cheap with few inputs and many outputs.
+* **Reverse mode** (backpropagation) multiplies from the output side. It is cheap with **many inputs and one scalar output**, such as a loss function. The whole gradient costs a small constant times one evaluation of $J$.
+
+`jax.grad` and `jax.value_and_grad` use reverse mode:
+
 ```python
+import jax
+import jax.numpy as jnp
+
+jax.config.update("jax_enable_x64", True)      # float64, to compare closely with OLS
+
 def loss_fn(params, X, y):
     pred = X @ params["w"] + params["b"]
     return jnp.mean((pred - y) ** 2)
- 
+
 loss_and_grad = jax.jit(jax.value_and_grad(loss_fn))
 ```
- 
-* Differentiation is taken with respect to the first argument, `params`, which is a **pytree** (a dictionary), so the gradient comes back with the same structure: `{"w": ∂J/∂w, "b": ∂J/∂b}`.
-* `jax.jit` compiles the function, making the loop fast.
-* `jax_enable_x64` switches to float64 so the GD result can be compared with OLS to many digits.
-**Verification.** The notebook checks the autodiff gradient against the analytical formulas
- 
-$$
-\nabla_{\mathbf w}J=\frac2n X_f^\top(\hat{\mathbf y}-\mathbf y),\qquad \frac{\partial J}{\partial b}=\frac2n\sum_i(\hat y_i-y_i),
-$$
- 
-and the differences are at floating-point precision. The same code would work unchanged for models with no hand-derived gradient (e.g. a neural network).
- 
+
+* Differentiation is with respect to the first argument, `params`. It is a **pytree** (here a dictionary), so the gradient has the same keys, `w` and `b`.
+* `jax.jit` compiles the function, which makes the loop fast.
+
+**Verification.** With $`X_f`$ the feature matrix without the column of ones, the notebook checks AD against the analytical gradient:
+
+```math
+\nabla_{\mathbf w}J=\frac2n X_f^\top(\hat{\mathbf y}-\mathbf y),\qquad \frac{\partial J}{\partial b}=\frac2n\sum_i(\hat y_i-y_i).
+```
+
+They agree to floating-point precision.
+
 ---
- 
-## 7. Feature standardization and recovering original coefficients
- 
-Each feature is transformed with **training-set** statistics (never test statistics, to avoid leakage):
- 
-$$
+
+## 6. Feature standardization
+
+Each feature is transformed with **training-set** statistics, never test statistics, to avoid leakage:
+
+```math
 z_{ij}=\frac{x_{ij}-\mu_j}{\sigma_j}.
-$$
- 
-Suppose the model fitted on standardized features is $\hat y=\theta_0+\sum_j\theta_j z_j$. Substituting $z_j$ gives a model in the original units, $\hat y=b+\sum_j w_j x_j$, with
- 
-$$
+```
+
+A model $`\hat y=\theta_0+\sum_j\theta_j z_j`$ fitted on standardized features can be rewritten in the original units as $`\hat y=b+\sum_j w_j x_j`$, with
+
+```math
 w_j=\frac{\theta_j}{\sigma_j},\qquad b=\theta_0-\sum_{j}\frac{\theta_j \mu_j}{\sigma_j}.
-$$
- 
-Both parametrizations give identical predictions. OLS is **invariant** to such rescaling (the fitted values do not change), whereas gradient descent is not. Its *speed* depends on the scaling (Section 5.4).
- 
-Standardized coefficients are also directly comparable in magnitude: $\theta_j$ is the change in the target (in \$100k) for a one-standard-deviation increase of feature $j$, holding the others fixed.
- 
+```
+
+Both forms give identical predictions. OLS fitted values do not change under this rescaling, but gradient descent's **speed** does (Section 4.4).
+
+Standardized coefficients are on a common scale: $`\theta_j`$ is the change in the target (in units of \$100k) for a one-standard-deviation increase in feature $j$, holding the others fixed.
+
 ---
- 
-## 8. OLS vs. gradient descent
- 
-| | OLS (normal equations) | Gradient descent (autodiff) |
+
+## 7. OLS vs. gradient descent
+
+| | OLS (normal equations) | Gradient descent |
 |---|---|---|
 | Type | Direct, closed form | Iterative |
-| Result | Exact optimum (up to floating point) | Approximation that converges to the optimum |
-| Hyperparameters | None | Learning rate $\alpha$, number of iterations |
-| Feature scaling | Not needed | Strongly recommended |
-| Cost | $O(np^2+p^3)$, memory $O(p^2)$ | $O(np)$ per iteration |
-| Needs $X^\top X$ invertible | Yes (no perfect collinearity) | No (still converges to *a* minimizer; with a rank-deficient $X$ the minimizer is not unique) |
-| Scales to huge $n$ or $p$ | Poorly | Well (especially stochastic/mini-batch) |
-| Extends to models without closed form | No | **Yes**: any differentiable loss |
-| Convergence | N/A | Linear rate governed by $\kappa(X^\top X)$ |
- 
-Because the least-squares loss is convex, **both methods end at the same parameters**. The notebook confirms this with a side-by-side table and a loss curve that approaches the OLS minimum.
+| Result | Exact optimum, up to floating point | Converges toward the optimum |
+| Hyperparameters | None | Learning rate, number of iterations |
+| Feature scaling | Not usually needed | Strongly recommended |
+| Cost | $O(np^2+p^3)$ | $O(np)$ per iteration |
+| Requires invertible $X^\top X$ | Yes | No, but the minimizer may not be unique |
+| Large $p$ | Expensive | Scales better |
+| Models without a closed form | No | Yes, with any differentiable loss |
+
+When $X$ has full column rank, the least-squares loss has a single minimum, so **both methods arrive at the same parameters**, given a suitable learning rate and enough iterations. The notebook shows this with a side-by-side table and a loss curve that approaches the OLS minimum.
