@@ -1,5 +1,35 @@
 # Linear Regression: Ordinary Least Squares and Gradient Descent
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cristopherbaca/GradientDescent/blob/main/main.ipynb)
+
+This project predicts California house prices with multiple linear regression, implemented from scratch and solved in two ways: Ordinary Least Squares (the normal equations) and gradient descent, with gradients from JAX automatic differentiation. [`main.ipynb`](main.ipynb) contains the code and results; the rest of this page explains the mathematics.
+
+## Results
+
+The model uses 11 features and is trained on 17,000 observations and tested on 3,000. The target is in units of \$100,000.
+
+| Method | Train MSE | Train R² | Test MSE | Test R² |
+|---|---|---|---|---|
+| OLS | 0.4690 | 0.6513 | 0.4746 | 0.6290 |
+| Gradient descent (α = 0.1, 3,000 iterations) | 0.4690 | 0.6513 | 0.4746 | 0.6290 |
+
+Both methods reach the same solution: the two parameter vectors differ by only 2.9 × 10⁻⁴ (Euclidean distance).
+
+Momentum makes a large difference to speed. After 1,000 iterations, plain gradient descent with the best fixed step is still 7.8 × 10⁻⁴ away from the OLS solution, while heavy-ball momentum reaches floating-point precision in about 350. The plots are in the notebook.
+
+## Running the notebook
+
+Use the Colab button above, or run it locally:
+
+```bash
+git clone https://github.com/cristopherbaca/GradientDescent.git
+cd GradientDescent
+pip install numpy pandas scipy matplotlib jax notebook
+jupyter notebook main.ipynb
+```
+
+The notebook uses the California housing files that ship with Google Colab, and downloads the same files when run elsewhere. If the download fails on macOS with a `CERTIFICATE_VERIFY_FAILED` error, run `Install Certificates.command` from your Python folder in Applications.
+
 ## Contents
 
 1. [The model](#1-the-model)
